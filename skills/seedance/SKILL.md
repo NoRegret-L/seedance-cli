@@ -7,8 +7,10 @@ description: Generate Seedance videos via the native MiMouse ModelHub Rust CLI; 
 
 Use seedance-cli, not ad hoc HTTP scripts. Run seedance-cli doctor first if configuration is unknown.
 Use seedance-cli models to see documented model constraints.
-Default to seedance-2.0-mini for text-only requests unless the user selects another model.
-Use doubao-seedance-2.5 for documented image/audio references, only with user approval of the model and estimated usage.
+Default to seedance-2.0-mini (500,000 billing tokens/second) for text-only requests unless the user selects another model.
+Use seedance-2.0-fast (1,000,000 billing tokens/second) when the user selects Fast or explicitly prioritizes speed and approves its cost. Example: seedance-cli generate --model seedance-2.0-fast --prompt "..." --seconds 5 --size 1280x720.
+Do not assume Mini/Fast support reference inputs or ratio; duration and size ranges are not verified. Do not automatically switch models.
+Use doubao-seedance-2.5 (2,000,000 billing tokens/second) for documented image/audio references, only with user approval of the model and estimated usage.
 
 1. Compose a prompt with subject, action, camera, lighting and temporal progression.
 2. Run seedance-cli generate --prompt "..." with the requested flags, WITHOUT --yes, for a free preview.

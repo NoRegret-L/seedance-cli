@@ -13,21 +13,35 @@ Requires Rust/Cargo.
 
 On Windows supply MODELHUB_API_KEY through a secure environment configuration; persistent key storage is currently Unix-only. The environment variable overrides the saved key. Never put secrets in shell history or Git.
 
+## Supported models
+
+| Model ID | Billing tokens / second | Documented CLI workflows |
+| --- | ---: | --- |
+| seedance-2.0-mini | 500,000 | Text (default) |
+| seedance-2.0-fast | 1,000,000 | Text; faster generation per provider description |
+| doubao-seedance-2.5 | 2,000,000 | Text, first/last image frames, reference audio |
+
+Mini/Fast share the documented optional request fields. Exact supported duration/size ranges and reference behavior are not established by their model pages; the CLI passes explicit positive seconds and size through, but blocks unverified references and ratio. No automatic upgrade to a more expensive model.
+
 ## Generate
 
 Free preview (no network call):
 
     seedance-cli generate --prompt "海边日落的延时摄影" --seconds 5 --size 1280x720
 
+Fast preview (5 seconds = estimated 5,000,000 billing tokens):
+
+    seedance-cli generate --model seedance-2.0-fast --prompt "海边日落的延时摄影" --seconds 5 --size 1280x720
+
 Add --yes only after approving paid usage. The response and idempotency key are saved in the user config directory under jobs/. No automatic paid retries.
 
     seedance-cli generate --model doubao-seedance-2.5 --prompt "缓慢推镜" --seconds 5 --first-frame https://example.com/first.png
 
-2.5 requires 5/10/15 seconds; 720P only; text ratio 16:9, 9:16 or 1:1. Image ratio follows the image. Mini reference support is unverified and disabled. Reference URLs must be publicly accessible; the CLI performs only basic URL checks, not DNS or supplier accessibility checks.
+2.5 requires 5/10/15 seconds; 720P only; text ratio 16:9, 9:16 or 1:1. Image ratio follows the image. Mini/Fast reference support is unverified and disabled. Reference URLs must be publicly accessible; the CLI performs only basic URL checks, not DNS or supplier accessibility checks.
 
 ## Zed
 
-Run seedance-cli install-skill, then select /seedance in Zed's native Agent. Example: "生成 5 秒海边日落视频，先预览费用". The embedded skill uses the binary rather than HTTP shell commands.
+Run seedance-cli install-skill, then select /seedance in Zed's native Agent. Example: "生成 5 秒海边日落视频，先预览费用". The embedded skill uses the binary rather than HTTP shell commands. To upgrade an existing Skill, inspect or back up any local customizations, then explicitly run `seedance-cli install-skill --force`. Without --force, differing files are preserved.
 
 ## Task status and downloading: contract pending
 

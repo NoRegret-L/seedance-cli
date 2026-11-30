@@ -15,15 +15,17 @@ const SKILL: &str = include_str!("../skills/seedance/SKILL.md");
 enum Model {
     #[value(name = "seedance-2.0-mini")]
     Mini,
+    #[value(name = "seedance-2.0-fast")]
+    Fast,
     #[value(name = "doubao-seedance-2.5")]
     V25,
 }
 impl Model {
     fn id(self) -> &'static str {
-        match self { Self::Mini => "seedance-2.0-mini", Self::V25 => "doubao-seedance-2.5" }
+        match self { Self::Mini => "seedance-2.0-mini", Self::Fast => "seedance-2.0-fast", Self::V25 => "doubao-seedance-2.5" }
     }
     fn rate(self) -> u64 {
-        match self { Self::Mini => 500_000, Self::V25 => 2_000_000 }
+        match self { Self::Mini => 500_000, Self::Fast => 1_000_000, Self::V25 => 2_000_000 }
     }
 }
 
@@ -60,7 +62,11 @@ enum Command {
     /// Download a known HTTPS video URL without sending API credentials.
     Download { url: String, #[arg(short, long)] output: PathBuf },
     /// Install the embedded Agent Skill globally.
-    InstallSkill,
+    InstallSkill {
+        /// Explicitly replace an existing differing Skill.
+        #[arg(long)]
+        force: bool,
+    },
 }
 #[derive(Args)]
 struct Generate {
@@ -196,7 +202,7 @@ fn payload(g: &Generate) -> Result<Value> {
         if !refs.is_empty() { v["input_references"] = json!(refs); }
     } else {
         ensure!(g.first_frame.is_none() && g.last_frame.is_none() && g.reference_audio.is_none()
-            && g.ratio.is_none(), "Mini reference/ratio support not verified; use 2.5");
+            && g.ratio.is_none(), "Mini/Fast reference/ratio support not verified; use 2.5");
         if let Some(size) = &g.size { v["size"] = json!(size); }
         if let Some(x) = &g.negative_prompt { v["negative_prompt"] = json!(x); }
         if let Some(x) = g.seed { v["seed"] = json!(x); }
@@ -276,6 +282,7 @@ async fn main() -> Result<()> {
         Command::Models => {
             println!("{}", json!([
                 {"id":Model::Mini.id(),"tokens_per_second":Model::Mini.rate()},
+                {"id":Model::Fast.id(),"tokens_per_second":Model::Fast.rate()},
                 {"id":Model::V25.id(),"tokens_per_second":Model::V25.rate(),
                  "seconds":[5,10,15],"size":["720P","1280x720"],"ratio":["16:9","9:16","1:1"]}
             ]));
@@ -342,11 +349,14 @@ async fn main() -> Result<()> {
             }
         }
         Command::Download { url, output } => download(&url,&output).await?,
-        Command::InstallSkill => {
+        Command::InstallSkill { force } => {
             let p = dirs::home_dir().context("No home directory")?
                 .join(".agents/skills/seedance/SKILL.md");
             if p.exists() {
-                ensure!(fs::read_to_string(&p)? == SKILL, "Existing Skill differs; inspect before replacing");
+                if fs::read_to_string(&p)? != SKILL {
+                    ensure!(force, "Existing Skill differs; inspect before using install-skill --force");
+                    private_write(&p, SKILL.as_bytes(), true)?;
+                }
             } else { private_write(&p, SKILL.as_bytes(), false)?; }
             println!("{}",p.display());
         }
@@ -366,6 +376,37 @@ mod tests {
         let v = payload(&args(&["--seconds","5"])).unwrap();
         assert_eq!(v["model"],"seedance-2.0-mini");
         assert_eq!(v["seconds"],"5");
+    }
+    #[test] fn fast_wire_format() {
+        let g = args(&["--model","seedance-2.0-fast","--seconds","5","--size","1280x720",
+            "--audio","true","--negative-prompt","blur","--seed","42","--watermark","false",
+            "--prompt-extend","true"]);
+        let v = payload(&g).unwrap();
+        assert_eq!(v, json!({"model":"seedance-2.0-fast","prompt":"test","seconds":"5",
+            "size":"1280x720","audio":true,"negative_prompt":"blur","seed":42,
+            "watermark":false,"prompt_extend":true}));
+        assert_eq!(u64::from(g.seconds.unwrap()) * g.model.rate(), 5_000_000);
+    }
+    #[test] fn fast_optional_parameters() {
+        let v = payload(&args(&["--model","seedance-2.0-fast"])).unwrap();
+        assert_eq!(v, json!({"model":"seedance-2.0-fast","prompt":"test"}));
+    }
+    #[test] fn fast_rejects_unverified_references_and_ratio() {
+        for flags in [
+            ["--first-frame","https://example.com/a.png"],
+            ["--last-frame","https://example.com/b.png"],
+            ["--reference-audio","https://example.com/a.mp3"],
+            ["--ratio","16:9"],
+            ["--seconds","0"],
+        ] {
+            assert!(payload(&args(&["--model","seedance-2.0-fast",flags[0],flags[1]])).is_err());
+        }
+    }
+    #[test] fn model_rates_and_default_unchanged() {
+        assert_eq!(args(&[]).model.id(), "seedance-2.0-mini");
+        assert_eq!(Model::Mini.rate(),500_000);
+        assert_eq!(Model::Fast.rate(),1_000_000);
+        assert_eq!(Model::V25.rate(),2_000_000);
     }
     #[test] fn v25_invalid_duration() {
         assert!(payload(&args(&["--model","doubao-seedance-2.5","--seconds","3"])).is_err());

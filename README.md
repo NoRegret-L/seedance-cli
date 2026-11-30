@@ -2,37 +2,34 @@
 
 Native Rust CLI + Zed Agent Skill for MiMouse ModelHub. Early MVP, not a verified production release.
 
-## Download (no Rust or Cargo required)
+## Install (no Rust or Cargo required)
 
-Open [GitHub Releases](https://github.com/NoRegret-L/seedance-cli/releases) and select the archive for your OS and CPU:
+Download a native installer from [GitHub Releases](https://github.com/NoRegret-L/seedance-cli/releases) (select v0.2.1 or newer; prereleases may not appear under Latest).
 
-| OS | Archive suffix |
-| --- | --- |
-| macOS Apple Silicon (M-series) | macos-arm64.tar.gz |
-| macOS Intel | macos-x64.tar.gz |
-| Linux x86_64 (glibc, Ubuntu 22.04 or compatible) | linux-x64.tar.gz |
-| Linux ARM64 (glibc, Ubuntu 22.04 or compatible) | linux-arm64.tar.gz |
-| Windows x86_64 | windows-x64.zip |
+| Platform | Installer suffix | Install |
+| --- | --- | --- |
+| Windows x64 | windows-x64-setup.exe | Double-click; current-user install and PATH registration |
+| macOS Apple Silicon | macos-arm64.pkg | Open in macOS Installer |
+| macOS Intel | macos-x64.pkg | Open in macOS Installer |
+| Debian/Ubuntu x64 | linux-x64.deb | Open in package manager or sudo apt install ./FILE.deb |
+| Debian/Ubuntu ARM64 | linux-arm64.deb | Open in package manager or sudo apt install ./FILE.deb |
 
-Verify the archive against SHA256SUMS in the same release. Extract it and put the executable in a directory on your PATH. No Rust toolchain, Cargo, or GitHub CLI is needed on your machine.
+Verify the installer against SHA256SUMS before running it. Windows and macOS installers are unsigned; there is no publisher certificate or Apple notarization yet. Do not disable system-wide security protections.
 
-macOS/Linux: from the extracted directory:
+Windows installs into your local application directory and registers that exact directory in user PATH. Uninstall from Windows Settings. Linux packages install to /usr/bin and support normal package-manager upgrades/removal (sudo apt remove seedance-cli). macOS installs to /usr/local/bin and records a package receipt (com.noregretl.seedance-cli); macOS has no general PKG uninstall UI. To remove it, inspect the receipt with pkgutil --pkg-info com.noregretl.seedance-cli, then remove only /usr/local/bin/seedance-cli and forget that receipt. Linux packages target glibc 2.35 or newer, not all distributions.
 
-    mkdir -p ~/.local/bin
-    install -m 755 seedance-cli ~/.local/bin/seedance-cli
-    export PATH="$HOME/.local/bin:$PATH"
+Restart Zed after installation. In your own user terminal:
+
     seedance-cli --version
     seedance-cli config
     seedance-cli install-skill
     seedance-cli doctor
 
-Add ~/.local/bin to your normal shell PATH permanently and restart Zed if it does not see the executable. macOS binaries are not notarized; inspect the release and checksum before approving any system security prompt.
+On Windows, set MODELHUB_API_KEY via a secure user environment configuration instead of the config command (persistent CLI key storage is currently Unix-only). Windows Setup also attempts to install the embedded Skill for the current user without overwriting a customized Skill. On macOS/Linux, initialize the Skill as your own user, not root.
 
-Windows: extract seedance-cli.exe to a user-owned directory and add that directory to your user PATH in Windows Environment Variables. Restart Zed. Run seedance-cli --version, seedance-cli install-skill, and seedance-cli doctor.
+Existing credentials, jobs and user Skills are preserved by installer upgrades/removal. To update an existing customized Skill, inspect or back it up before explicitly using install-skill --force. No installer asks for or sends an API key.
 
-For developers only, source installation remains available: cargo install --git https://github.com/NoRegret-L/seedance-cli.
-
-On Windows supply MODELHUB_API_KEY through a secure environment configuration; persistent key storage is currently Unix-only. The environment variable overrides the saved key. Never put secrets in shell history or Git.
+Source installation for developers only: cargo install --git https://github.com/NoRegret-L/seedance-cli.
 
 ## Supported models
 

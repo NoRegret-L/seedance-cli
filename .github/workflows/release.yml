@@ -1,4 +1,4 @@
-name: Binary release
+name: Native installer release
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
     paths:
       - Cargo.toml
       - .github/workflows/release.yml
+      - packaging/**
   workflow_dispatch:
 
 permissions:
@@ -41,41 +42,92 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and test native executable
         shell: bash
+        env:
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
         run: |
           rustup update stable
           rustup target add "${{ matrix.target }}"
           cargo test --target "${{ matrix.target }}"
           cargo build --release --target "${{ matrix.target }}"
-      - name: Smoke test and package
+      - name: Smoke test and prepare metadata
         shell: bash
         env:
           PLATFORM: ${{ matrix.platform }}
           TARGET: ${{ matrix.target }}
         run: |
           python - <<'PY'
-          import json, os, pathlib, re, subprocess, tarfile, zipfile
+          import json, os, pathlib, re, subprocess
           version = re.search(r'^version = "([^"]+)"', pathlib.Path("Cargo.toml").read_text(), re.M).group(1)
           platform = os.environ["PLATFORM"]
-          windows = platform.startswith("windows-")
-          name = "seedance-cli.exe" if windows else "seedance-cli"
+          name = "seedance-cli.exe" if platform.startswith("windows-") else "seedance-cli"
           binary = pathlib.Path("target", os.environ["TARGET"], "release", name).resolve()
           subprocess.run([str(binary), "--version"], check=True)
           models = json.loads(subprocess.check_output([str(binary), "models"], text=True))
           assert {m["id"] for m in models} == {"seedance-2.0-mini", "seedance-2.0-fast", "doubao-seedance-2.5"}
           preview = json.loads(subprocess.check_output([str(binary), "generate", "--model", "seedance-2.0-fast", "--prompt", "release smoke test", "--seconds", "5"], text=True))
           assert preview["dry_run"] and preview["estimated_billing_tokens"] == 5000000
-          out = pathlib.Path("dist")
-          out.mkdir()
-          prefix = "seedance-cli-v" + version + "-" + platform
-          if windows:
-              with zipfile.ZipFile(out / (prefix + ".zip"), "w", zipfile.ZIP_DEFLATED) as z:
-                  z.write(binary, name)
-                  z.write("README.md", "README.md")
-          else:
-              with tarfile.open(out / (prefix + ".tar.gz"), "w:gz") as t:
-                  t.add(binary, arcname=name)
-                  t.add("README.md", arcname="README.md")
+          pathlib.Path("dist").mkdir()
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
+              f.write(f"VERSION={version}\n")
           PY
+      - name: Build and install macOS PKG
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          mkdir -p package-root/usr/local/bin
+          install -m 755 "target/$TARGET/release/seedance-cli" package-root/usr/local/bin/seedance-cli
+          pkg="dist/seedance-cli-v$VERSION-$PLATFORM.pkg"
+          pkgbuild --root package-root --identifier com.noregretl.seedance-cli --version "$VERSION" --install-location / --ownership recommended "$pkg"
+          sudo installer -pkg "$pkg" -target /
+          /usr/local/bin/seedance-cli --version
+          pkgutil --pkg-info com.noregretl.seedance-cli
+      - name: Build and install Debian package
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          arch=$(dpkg --print-architecture)
+          mkdir -p package-root/DEBIAN package-root/usr/bin
+          install -m 755 "target/$TARGET/release/seedance-cli" package-root/usr/bin/seedance-cli
+          printf 'Package: seedance-cli\nVersion: %s\nArchitecture: %s\nMaintainer: NoRegret-L\nDepends: libc6 (>= 2.35), libgcc-s1\nSection: utils\nPriority: optional\nDescription: Native Seedance CLI for MiMouse ModelHub\n' "$VERSION" "$arch" > package-root/DEBIAN/control
+          pkg="dist/seedance-cli-v$VERSION-$PLATFORM.deb"
+          dpkg-deb --root-owner-group --build package-root "$pkg"
+          sudo dpkg -i "$pkg"
+          /usr/bin/seedance-cli --version
+          sudo dpkg -r seedance-cli
+          test ! -e /usr/bin/seedance-cli
+      - name: Build and test Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          $binary = (Resolve-Path "target/$env:TARGET/release/seedance-cli.exe").Path
+          $out = (Resolve-Path dist).Path
+          & $iscc "/DAppVersion=$env:VERSION" "/DBinaryPath=$binary" "/O$out" "packaging/windows.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed: $LASTEXITCODE" }
+          $setup = (Get-ChildItem dist/*-setup.exe).FullName
+          $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup failed: $($p.ExitCode)" }
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Seedance CLI'
+          $installed = Join-Path $dir 'seedance-cli.exe'
+          & $installed --version
+          if ($LASTEXITCODE -ne 0) { throw 'Installed executable failed' }
+          if (([Environment]::GetEnvironmentVariable('Path','User') -split ';') -notcontains $dir) { throw 'User PATH not registered' }
+          $uninstaller = Join-Path $dir 'unins000.exe'
+          $p = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Uninstall failed: $($p.ExitCode)" }
+          if (Test-Path $installed) { throw 'Uninstall did not remove executable' }
+          if (([Environment]::GetEnvironmentVariable('Path','User') -split ';') -contains $dir) { throw 'Uninstall did not remove owned PATH entry' }
       - uses: actions/upload-artifact@v4
         with:
           name: binary-${{ matrix.platform }}
@@ -111,10 +163,10 @@ jobs:
           (
             cd dist
             shopt -s nullglob
-            files=(seedance-cli-*.tar.gz seedance-cli-*.zip)
+            files=(seedance-cli-*.pkg seedance-cli-*.deb seedance-cli-*-setup.exe)
             test "${#files[@]}" -eq 5
             sha256sum "${files[@]}" > SHA256SUMS
           )
           gh release create "$tag" dist/seedance-cli-* dist/SHA256SUMS \
             --target "$GITHUB_SHA" --prerelease --title "Seedance CLI $tag" \
-            --notes "Precompiled binaries for macOS, Linux and Windows. No Rust/Cargo required. Live API generation and task query contract remain unverified. See README."
+            --notes "Native installers: macOS PKG, Debian/Ubuntu DEB, Windows Setup EXE. No Rust/Cargo required. Installers are unsigned. Live API generation and task query contract remain unverified. See README."

@@ -1,0 +1,38 @@
+name: Inspect public image-host upload contract
+on:
+  push:
+    branches: [research/pic-sl-al]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read public HTML and same-origin scripts (no uploads)
+        shell: bash
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, re
+          from html.parser import HTMLParser
+          base = 'https://pic.sl.al/'
+          def get(url):
+              req = urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'})
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  return r.read(2000000).decode('utf-8','replace')
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.sources=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag=='script':
+                      src=dict(attrs).get('src')
+                      if src:
+                          self.sources.append(src)
+          html=get(base)
+          p=Scripts();p.feed(html)
+          print('Scripts:',p.sources)
+          for url,body in [(base,html)]+[(u,get(u)) for s in p.sources if (u:=urllib.parse.urljoin(base,s)).startswith(base)]:
+              print('SOURCE',url)
+              for match in list(re.finditer(r'fetch\s*\(|XMLHttpRequest|FormData|\.append\(|/api/|uploadUrl|uploadEndpoint|\.open\(',body,re.I))[:80]:
+                  print(body[max(0,match.start()-160):match.start()+350].replace('\n',' '))
+          PY

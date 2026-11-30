@@ -1,11 +1,11 @@
 {
-    "version": "0.2.3",
+    "version": "0.2.5",
     "description": "Native MiMouse ModelHub Seedance CLI and Zed Agent Skill",
     "homepage": "https://github.com/NoRegret-L/seedance-cli",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/NoRegret-L/seedance-cli/releases/download/v0.2.3/seedance-cli-v0.2.3-windows-x64.zip",
-            "hash": "41e1dc5e92f101235891c47ecf0a0f37780347c57c004f5f8aacb476be4e6d7b"
+            "url": "https://github.com/NoRegret-L/seedance-cli/releases/download/v0.2.5/seedance-cli-v0.2.5-windows-x64.zip",
+            "hash": "58d15b72718efb389f7440ff404b8cc14dcfcf40e43ec4f5c6802827220f674e"
         }
     },
     "bin": "seedance-cli.exe",

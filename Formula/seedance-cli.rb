@@ -1,17 +1,17 @@
 class SeedanceCli < Formula
   desc "Native MiMouse ModelHub Seedance video CLI"
   homepage "https://github.com/NoRegret-L/seedance-cli"
-  version "0.2.3"
+  version "0.2.5"
   depends_on :macos
 
   on_arm do
-    url "https://github.com/NoRegret-L/seedance-cli/releases/download/v0.2.3/seedance-cli-v0.2.3-macos-arm64.tar.gz"
-    sha256 "1ab0fba8e8efe5ec6a79e489527f0b2d7f2d1aaa01d51bd2879471ab70e08e46"
+    url "https://github.com/NoRegret-L/seedance-cli/releases/download/v0.2.5/seedance-cli-v0.2.5-macos-arm64.tar.gz"
+    sha256 "06ccc64a441abb873985809f2db5f58e56c615d8fea987b54fa4cb2ee46ac53a"
   end
 
   on_intel do
-    url "https://github.com/NoRegret-L/seedance-cli/releases/download/v0.2.3/seedance-cli-v0.2.3-macos-x64.tar.gz"
-    sha256 "b0beabd05010965d553fbee96abbbb65875aa59d227092541f09ebb62bafa4e4"
+    url "https://github.com/NoRegret-L/seedance-cli/releases/download/v0.2.5/seedance-cli-v0.2.5-macos-x64.tar.gz"
+    sha256 "d7b2dedbf7b2ea44f0947f51855150ea8d91a8f6b1c043bd7da9e780a2fc881c"
   end
 
   def install

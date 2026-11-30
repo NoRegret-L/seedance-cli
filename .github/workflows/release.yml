@@ -40,7 +40,7 @@ jobs:
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     env:
-      RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+      RUSTFLAGS: ${{ matrix.platform == 'windows-x64' && '-C target-feature=+crt-static' || '' }}
       PLATFORM: ${{ matrix.platform }}
       TARGET: ${{ matrix.target }}
     steps:
@@ -170,7 +170,7 @@ jobs:
             end
 
             test do
-              assert_match "seedance-cli #{version}", shell_output("#{bin}/seedance-cli --version")
+              assert_match "seedance-cli #{{version}}", shell_output("#{{bin}}/seedance-cli --version")
             end
           end
           '''

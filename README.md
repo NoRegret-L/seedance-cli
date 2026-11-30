@@ -2,34 +2,38 @@
 
 Native Rust CLI + Zed Agent Skill for MiMouse ModelHub. Early MVP, not a verified production release.
 
-## Install (no Rust or Cargo required)
+## Install with Scoop (Windows x64)
 
-Download a native installer from [GitHub Releases](https://github.com/NoRegret-L/seedance-cli/releases) (select v0.2.1 or newer; prereleases may not appear under Latest).
+[Scoop](https://scoop.sh/) is the supported binary distribution method. No Cargo, Rust or standalone setup program is required. Use a normal PowerShell session with Scoop already installed.
 
-| Platform | Installer suffix | Install |
-| --- | --- | --- |
-| Windows x64 | windows-x64-setup.exe | Double-click; current-user install and PATH registration |
-| macOS Apple Silicon | macos-arm64.pkg | Open in macOS Installer |
-| macOS Intel | macos-x64.pkg | Open in macOS Installer |
-| Debian/Ubuntu x64 | linux-x64.deb | Open in package manager or sudo apt install ./FILE.deb |
-| Debian/Ubuntu ARM64 | linux-arm64.deb | Open in package manager or sudo apt install ./FILE.deb |
+```powershell
+scoop bucket add seedance https://github.com/NoRegret-L/seedance-cli.git
+scoop install seedance/seedance-cli
+seedance-cli --version
+seedance-cli install-skill
+seedance-cli doctor
+```
 
-Verify the installer against SHA256SUMS before running it. Windows and macOS installers are unsigned; there is no publisher certificate or Apple notarization yet. Do not disable system-wide security protections.
+Set MODELHUB_API_KEY via a secure user environment configuration before use, then restart Zed. Windows persistent interactive key storage is not implemented yet; do not paste keys into chat, commit them, or place them in command history.
 
-Windows installs into your local application directory and registers that exact directory in user PATH. Uninstall from Windows Settings. Linux packages install to /usr/bin and support normal package-manager upgrades/removal (sudo apt remove seedance-cli). macOS installs to /usr/local/bin and records a package receipt (com.noregretl.seedance-cli); macOS has no general PKG uninstall UI. To remove it, inspect the receipt with pkgutil --pkg-info com.noregretl.seedance-cli, then remove only /usr/local/bin/seedance-cli and forget that receipt. Linux packages target glibc 2.35 or newer, not all distributions.
+The repository is itself the Scoop bucket; the release workflow generates bucket/seedance-cli.json with the verified SHA-256 of the published Windows x64 binary archive. Scoop manages the executable, shims, upgrades and removal. No EXE setup, PKG or DEB installer is built anymore. The ZIP release asset is a Scoop download payload, not a manual installation method.
 
-Restart Zed after installation. In your own user terminal:
+Update:
 
-    seedance-cli --version
-    seedance-cli config
-    seedance-cli install-skill
-    seedance-cli doctor
+```powershell
+scoop update
+scoop update seedance-cli
+```
 
-On Windows, set MODELHUB_API_KEY via a secure user environment configuration instead of the config command (persistent CLI key storage is currently Unix-only). Windows Setup also attempts to install the embedded Skill for the current user without overwriting a customized Skill. On macOS/Linux, initialize the Skill as your own user, not root.
+Uninstall:
 
-Existing credentials, jobs and user Skills are preserved by installer upgrades/removal. To update an existing customized Skill, inspect or back it up before explicitly using install-skill --force. No installer asks for or sends an API key.
+```powershell
+scoop uninstall seedance-cli
+```
 
-Source installation for developers only: cargo install --git https://github.com/NoRegret-L/seedance-cli.
+User API configuration, job journals and Skills are intentionally kept outside the Scoop app directory; uninstalling does not delete them. To upgrade a customized Skill, inspect or back it up before explicitly using seedance-cli install-skill --force.
+
+If migrating from v0.2.1 Windows Setup, uninstall that application using Windows Settings before installing with Scoop to avoid competing PATH entries. Older releases are historical, unsupported distribution formats. Current automated binary distribution is Windows x64 only; the Rust source and cross-platform CI remain available for developers on other operating systems.
 
 ## Supported models
 

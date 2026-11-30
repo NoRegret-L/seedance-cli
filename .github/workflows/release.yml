@@ -1,0 +1,120 @@
+name: Binary release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Cargo.toml
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: binary-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            platform: macos-arm64
+            target: aarch64-apple-darwin
+          - os: macos-15-intel
+            platform: macos-x64
+            target: x86_64-apple-darwin
+          - os: ubuntu-22.04
+            platform: linux-x64
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-22.04-arm
+            platform: linux-arm64
+            target: aarch64-unknown-linux-gnu
+          - os: windows-2022
+            platform: windows-x64
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test native executable
+        shell: bash
+        run: |
+          rustup update stable
+          rustup target add "${{ matrix.target }}"
+          cargo test --target "${{ matrix.target }}"
+          cargo build --release --target "${{ matrix.target }}"
+      - name: Smoke test and package
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, re, subprocess, tarfile, zipfile
+          version = re.search(r'^version = "([^"]+)"', pathlib.Path("Cargo.toml").read_text(), re.M).group(1)
+          platform = os.environ["PLATFORM"]
+          windows = platform.startswith("windows-")
+          name = "seedance-cli.exe" if windows else "seedance-cli"
+          binary = pathlib.Path("target", os.environ["TARGET"], "release", name).resolve()
+          subprocess.run([str(binary), "--version"], check=True)
+          models = json.loads(subprocess.check_output([str(binary), "models"], text=True))
+          assert {m["id"] for m in models} == {"seedance-2.0-mini", "seedance-2.0-fast", "doubao-seedance-2.5"}
+          preview = json.loads(subprocess.check_output([str(binary), "generate", "--model", "seedance-2.0-fast", "--prompt", "release smoke test", "--seconds", "5"], text=True))
+          assert preview["dry_run"] and preview["estimated_billing_tokens"] == 5000000
+          out = pathlib.Path("dist")
+          out.mkdir()
+          prefix = "seedance-cli-v" + version + "-" + platform
+          if windows:
+              with zipfile.ZipFile(out / (prefix + ".zip"), "w", zipfile.ZIP_DEFLATED) as z:
+                  z.write(binary, name)
+                  z.write("README.md", "README.md")
+          else:
+              with tarfile.open(out / (prefix + ".tar.gz"), "w:gz") as t:
+                  t.add(binary, arcname=name)
+                  t.add("README.md", arcname="README.md")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: binary-*
+          path: dist
+          merge-multiple: true
+      - name: Publish tested archives as prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n1)
+          test -n "$version"
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to overwrite published assets."
+            exit 0
+          fi
+          (
+            cd dist
+            shopt -s nullglob
+            files=(seedance-cli-*.tar.gz seedance-cli-*.zip)
+            test "${#files[@]}" -eq 5
+            sha256sum "${files[@]}" > SHA256SUMS
+          )
+          gh release create "$tag" dist/seedance-cli-* dist/SHA256SUMS \
+            --target "$GITHUB_SHA" --prerelease --title "Seedance CLI $tag" \
+            --notes "Precompiled binaries for macOS, Linux and Windows. No Rust/Cargo required. Live API generation and task query contract remain unverified. See README."

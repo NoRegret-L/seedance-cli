@@ -2,14 +2,35 @@
 
 Native Rust CLI + Zed Agent Skill for MiMouse ModelHub. Early MVP, not a verified production release.
 
-## Install
+## Download (no Rust or Cargo required)
 
-Requires Rust/Cargo.
+Open [GitHub Releases](https://github.com/NoRegret-L/seedance-cli/releases) and select the archive for your OS and CPU:
 
-    cargo install --git https://github.com/NoRegret-L/seedance-cli
+| OS | Archive suffix |
+| --- | --- |
+| macOS Apple Silicon (M-series) | macos-arm64.tar.gz |
+| macOS Intel | macos-x64.tar.gz |
+| Linux x86_64 (glibc, Ubuntu 22.04 or compatible) | linux-x64.tar.gz |
+| Linux ARM64 (glibc, Ubuntu 22.04 or compatible) | linux-arm64.tar.gz |
+| Windows x86_64 | windows-x64.zip |
+
+Verify the archive against SHA256SUMS in the same release. Extract it and put the executable in a directory on your PATH. No Rust toolchain, Cargo, or GitHub CLI is needed on your machine.
+
+macOS/Linux: from the extracted directory:
+
+    mkdir -p ~/.local/bin
+    install -m 755 seedance-cli ~/.local/bin/seedance-cli
+    export PATH="$HOME/.local/bin:$PATH"
+    seedance-cli --version
     seedance-cli config
     seedance-cli install-skill
     seedance-cli doctor
+
+Add ~/.local/bin to your normal shell PATH permanently and restart Zed if it does not see the executable. macOS binaries are not notarized; inspect the release and checksum before approving any system security prompt.
+
+Windows: extract seedance-cli.exe to a user-owned directory and add that directory to your user PATH in Windows Environment Variables. Restart Zed. Run seedance-cli --version, seedance-cli install-skill, and seedance-cli doctor.
+
+For developers only, source installation remains available: cargo install --git https://github.com/NoRegret-L/seedance-cli.
 
 On Windows supply MODELHUB_API_KEY through a secure environment configuration; persistent key storage is currently Unix-only. The environment variable overrides the saved key. Never put secrets in shell history or Git.
 

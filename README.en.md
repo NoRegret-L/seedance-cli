@@ -51,6 +51,22 @@ Windows: set MODELHUB_API_KEY securely in your user environment instead of the c
 
 Package-manager removal intentionally preserves API settings, jobs and Skills. Review or back up customized Skills before using seedance-cli install-skill --force. For developers only, source installation is available through Cargo. Older standalone installer releases are historical and unsupported.
 
+## API endpoint (Base URL)
+
+This CLI targets MiMouse ModelHub. All three models use the same endpoint:
+
+| Setting | Value |
+| --- | --- |
+| Base URL | `https://modelhub.mimouse.com/v1` |
+| Video generation | `POST https://modelhub.mimouse.com/v1/videos` |
+| Authentication header | `x-bf-vk` |
+| API key environment variable | `MODELHUB_API_KEY` |
+| Key management | [MiMouse ModelHub](https://modelhub.mimouse.com/) |
+
+The Base URL is built into the CLI; no additional endpoint configuration in Zed or your shell is necessary. Custom Base URLs, a `--base-url` flag and the `OPENAI_BASE_URL` environment variable are not supported in this version. Do not confuse the full `/v1/videos` endpoint with the Base URL. The CLI does not directly use Volcengine Ark or OpenAI authentication protocols.
+
+Run `seedance-cli doctor` to confirm that `base_url` is `https://modelhub.mimouse.com/v1`. This checks local configuration only; it does not submit a paid request or validate remote authentication.
+
 ## Supported models
 
 | Model ID | Billing tokens / second | Documented CLI workflows |

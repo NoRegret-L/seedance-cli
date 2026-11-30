@@ -48,7 +48,29 @@ sudo apt install ./seedance-cli-v0.2.3-linux-x64.deb
 
 ARM64 用户将文件名中的 `x64` 替换为 `arm64`，并按实际下载版本调整文件名。当前采用 APT 本地包安装，不是在线 APT 软件源。
 
-**发布状态：** Homebrew、Scoop 的新版定义仅在安装测试通过后更新；v0.2.3 尚未发布时，Scoop 可能仍安装 v0.2.2，Homebrew 和新版 DEB 需以实际发行状态为准。预发行版可能不会出现在 Latest 页面。
+**发布状态：** v0.2.3 已通过 Homebrew、Scoop 和 APT 安装测试并发布。预发行版可能不会出现在 Latest 页面。
+
+## API 服务地址（Base URL）
+
+本 CLI 专用于 MiMouse ModelHub，三个模型共用以下服务地址：
+
+| 配置项 | 值 |
+| --- | --- |
+| Base URL | `https://modelhub.mimouse.com/v1` |
+| 视频生成接口 | `POST https://modelhub.mimouse.com/v1/videos` |
+| 鉴权请求头 | `x-bf-vk` |
+| API Key 环境变量 | `MODELHUB_API_KEY` |
+| 密钥管理 | [MiMouse ModelHub](https://modelhub.mimouse.com/) |
+
+Base URL 已内置于 CLI，无需在 Zed 或本地重复配置。当前版本不支持自定义 Base URL、`--base-url` 参数或 `OPENAI_BASE_URL` 环境变量。不要将完整的 `/v1/videos` 接口误作 Base URL；本项目也不直接使用火山引擎 Ark 或 OpenAI 的鉴权协议。
+
+运行以下命令确认当前地址：
+
+```bash
+seedance-cli doctor
+```
+
+输出中的 `base_url` 应为 `https://modelhub.mimouse.com/v1`。该命令只检查本地配置，不会发送付费请求或验证远程鉴权。
 
 ## 快速配置 Zed
 

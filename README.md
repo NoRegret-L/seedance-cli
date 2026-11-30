@@ -2,38 +2,52 @@
 
 Native Rust CLI + Zed Agent Skill for MiMouse ModelHub. Early MVP, not a verified production release.
 
-## Install with Scoop (Windows x64)
+## Install (no Rust/Cargo)
 
-[Scoop](https://scoop.sh/) is the supported binary distribution method. No Cargo, Rust or standalone setup program is required. Use a normal PowerShell session with Scoop already installed.
+Supported distributions: Homebrew (macOS Intel and Apple Silicon), Scoop (Windows x64), and APT local DEB (Ubuntu/Debian x64 and ARM64, glibc >= 2.35). All use precompiled executables. No standalone graphical installers.
+
+### macOS
+
+```sh
+brew tap noregret-l/seedance-cli https://github.com/NoRegret-L/seedance-cli.git
+brew install noregret-l/seedance-cli/seedance-cli
+```
+
+Review the third-party formula if Homebrew requests trust. After tapping, the short command brew install seedance-cli also works if the name is unambiguous.
+
+### Windows
 
 ```powershell
 scoop bucket add seedance https://github.com/NoRegret-L/seedance-cli.git
 scoop install seedance/seedance-cli
-seedance-cli --version
-seedance-cli install-skill
-seedance-cli doctor
 ```
 
-Set MODELHUB_API_KEY via a secure user environment configuration before use, then restart Zed. Windows persistent interactive key storage is not implemented yet; do not paste keys into chat, commit them, or place them in command history.
+If migrating from Windows Setup v0.2.1, uninstall that application in Windows Settings first.
 
-The repository is itself the Scoop bucket; the release workflow generates bucket/seedance-cli.json with the verified SHA-256 of the published Windows x64 binary archive. Scoop manages the executable, shims, upgrades and removal. No EXE setup, PKG or DEB installer is built anymore. The ZIP release asset is a Scoop download payload, not a manual installation method.
+### Ubuntu / Debian
 
-Update:
+Download the matching .deb and SHA256SUMS from [Releases](https://github.com/NoRegret-L/seedance-cli/releases) (choose v0.2.3 or newer; prereleases may not appear under Latest). Verify the downloaded file against SHA256SUMS, then run sudo apt install ./seedance-cli-v0.2.3-linux-x64.deb (replace x64 with arm64 for ARM64 and adjust version to match the download). This is local package installation, not an APT repository.
 
-```powershell
-scoop update
-scoop update seedance-cli
-```
+### Configure Zed
 
-Uninstall:
+Restart Zed after installation. Run in your user terminal:
 
-```powershell
-scoop uninstall seedance-cli
-```
+    seedance-cli --version
+    seedance-cli config
+    seedance-cli install-skill
+    seedance-cli doctor
 
-User API configuration, job journals and Skills are intentionally kept outside the Scoop app directory; uninstalling does not delete them. To upgrade a customized Skill, inspect or back it up before explicitly using seedance-cli install-skill --force.
+Windows: set MODELHUB_API_KEY securely in your user environment instead of the config command (persistent interactive key storage is currently Unix-only). Never put keys in Git, chat or shell history. On macOS/Linux initialize as your own user, not root.
 
-If migrating from v0.2.1 Windows Setup, uninstall that application using Windows Settings before installing with Scoop to avoid competing PATH entries. Older releases are historical, unsupported distribution formats. Current automated binary distribution is Windows x64 only; the Rust source and cross-platform CI remain available for developers on other operating systems.
+### Update / uninstall
+
+| Platform | Update | Uninstall |
+| --- | --- | --- |
+| macOS | brew update && brew upgrade seedance-cli | brew uninstall seedance-cli |
+| Windows | scoop update; scoop update seedance-cli | scoop uninstall seedance-cli |
+| Ubuntu/Debian | download the new DEB and sudo apt install ./FILE.deb | sudo apt remove seedance-cli |
+
+Package-manager removal intentionally preserves API settings, jobs and Skills. Review or back up customized Skills before using seedance-cli install-skill --force. For developers only, source installation is available through Cargo. Older standalone installer releases are historical and unsupported.
 
 ## Supported models
 

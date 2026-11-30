@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{fs, io::Write, path::{Path, PathBuf}, time::{Duration, Instant}};
 use uuid::Uuid;
+mod image_host;
 
 const BASE: &str = "https://modelhub.mimouse.com/v1";
 const SKILL: &str = include_str!("../skills/seedance/SKILL.md");
@@ -58,6 +59,13 @@ enum Command {
         interval: u64,
         #[arg(long)]
         output: Option<PathBuf>,
+    },
+    /// Preview or explicitly publish a local image to pic.sl.al.
+    UploadImage {
+        file: PathBuf,
+        /// Approve public upload to a third-party host.
+        #[arg(long)]
+        yes: bool,
     },
     /// Download a known HTTPS video URL without sending API credentials.
     Download { url: String, #[arg(short, long)] output: PathBuf },
@@ -277,6 +285,7 @@ async fn main() -> Result<()> {
         Command::Doctor => {
             println!("{}", json!({"base_url":BASE,"key_available":key().is_ok(),
                 "task_schema_configured":schema().is_ok(),"network_tested":false,
+                "image_host":image_host::BASE,"image_host_configured":image_host::configured(&root()?),
                 "config_dir":root()?}));
         }
         Command::Models => {
@@ -348,6 +357,7 @@ async fn main() -> Result<()> {
                 tokio::time::sleep(Duration::from_secs(interval).min(remaining)).await;
             }
         }
+        Command::UploadImage { file, yes } => image_host::run(&root()?, &file, yes).await?,
         Command::Download { url, output } => download(&url,&output).await?,
         Command::InstallSkill { force } => {
             let p = dirs::home_dir().context("No home directory")?

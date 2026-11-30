@@ -93,6 +93,14 @@ Add --yes only after approving paid usage. The response and idempotency key are 
 
 2.5 requires 5/10/15 seconds; 720P only; text ratio 16:9, 9:16 or 1:1. Image ratio follows the image. Mini/Fast reference support is unverified and disabled. Reference URLs must be publicly accessible; the CLI performs only basic URL checks, not DNS or supplier accessibility checks.
 
+## Local images and pic.sl.al
+
+Image references are enabled for doubao-seedance-2.5. Preview a local JPEG, PNG or WebP with `seedance-cli upload-image ./first.png`; the command does not contact the network unless explicitly approved with `--yes`. The host advertises a 200 MB limit. Files become public; do not upload private or sensitive material. Metadata is not stripped. Detection checks signatures, not full decoding.
+
+The upload contract is NOT verified: public API documentation was unavailable and a read-only frontend inspection returned HTTP 403. Until confirmed, manually upload approved images at https://pic.sl.al/ and pass the direct URL to `--first-frame` or `--last-frame`. The CLI never sends ModelHub credentials to the image host.
+
+If the host confirms an unauthenticated multipart POST with a JSON URL response, configure image-host-schema.json in the doctor configuration directory using the verified upload_path, file_field and url_pointer. Only then use upload-image FILE --yes. No browser challenges, login cookies, redirects or other upload protocols are supported. Video submission requires separate approval.
+
 ## Zed
 
 Run seedance-cli install-skill, then select /seedance in Zed's native Agent. Example: "生成 5 秒海边日落视频，先预览费用". The embedded skill uses the binary rather than HTTP shell commands. To upgrade an existing Skill, inspect or back up any local customizations, then explicitly run `seedance-cli install-skill --force`. Without --force, differing files are preserved.

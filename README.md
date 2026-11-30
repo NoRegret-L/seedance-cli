@@ -136,6 +136,26 @@ seedance-cli generate --model doubao-seedance-2.5 --prompt "缓慢推镜" --seco
 
 每次提交使用独立的 `Idempotency-Key`，请求和响应保存在用户配置目录的 `jobs/` 中。请求结果不明确时禁止盲目重复提交；服务端幂等行为尚未实测。
 
+### 本地图片与图床（pic.sl.al）
+
+图片参考目前仅用于 `doubao-seedance-2.5`。图床是独立第三方公共文件服务：[pic.sl.al](https://pic.sl.al/)，链接可能被其他人访问或索引，切勿上传隐私、证件、商业机密或其他敏感素材；原图可能含 EXIF 等元数据，本 CLI 不进行清理。
+
+```bash
+seedance-cli upload-image ./first.png
+```
+
+默认只检查文件及预览公开上传，不联网。支持 JPEG、PNG、WebP，单文件不超过 200 MB；格式仅做文件签名检查，并非完整图像解码。文件内容仅在显式 `--yes` 后才会发送，不携带 ModelHub 密钥。
+
+**当前限制：** pic.sl.al 未公开可核实的上传 API，网页前端的自动化检查收到 HTTP 403。因此 CLI 尚未内置上传协议，也未实测上传。若服务商确认支持无鉴权的 multipart POST 和 JSON 直链响应，可在 `doctor` 显示的配置目录添加 `image-host-schema.json`，填写真实的 `upload_path`（同源路径）、`file_field`（表单文件字段）、`url_pointer`（JSON Pointer）。仅在确认后执行 `seedance-cli upload-image ./first.png --yes`；不支持需要浏览器挑战、登录态、重定向或其他请求协议的接口。
+
+在此之前，请打开 [图床网页](https://pic.sl.al/)，手动上传授权公开的图片，复制 URL 并传入：
+
+```bash
+seedance-cli generate --model doubao-seedance-2.5 --prompt "缓慢推镜" --seconds 5 --first-frame "PUBLIC_IMAGE_URL"
+```
+
+该命令仍然默认预览，视频付费提交需要单独确认。首尾帧可以分别上传后使用 `--first-frame` 和 `--last-frame`。
+
 ## CLI 命令
 
 | 命令 | 用途 |
@@ -147,6 +167,7 @@ seedance-cli generate --model doubao-seedance-2.5 --prompt "缓慢推镜" --seco
 | `job REQUEST_ID` | 查看本地任务记录 |
 | `status TASK_ID` | 查询远程任务（需要已验证的任务协议配置） |
 | `wait TASK_ID` | 轮询任务（同上） |
+| `upload-image FILE` | 本地图片预览及显式公开上传（需已验证的图床协议） |
 | `download URL --output FILE` | 下载已知 HTTPS 视频地址 |
 | `install-skill` | 安装全局 Zed Skill |
 

@@ -97,9 +97,9 @@ Add --yes only after approving paid usage. The response and idempotency key are 
 
 Image references are enabled for doubao-seedance-2.5. Preview a local JPEG, PNG or WebP with `seedance-cli upload-image ./first.png`; the command does not contact the network unless explicitly approved with `--yes`. The host advertises a 200 MB limit. Files become public; do not upload private or sensitive material. Metadata is not stripped. Detection checks signatures, not full decoding.
 
-The upload contract is NOT verified: public API documentation was unavailable and a read-only frontend inspection returned HTTP 403. Until confirmed, manually upload approved images at https://pic.sl.al/ and pass the direct URL to `--first-frame` or `--last-frame`. The CLI never sends ModelHub credentials to the image host.
+The native host protocol is based on observed browser requests and responses. After explicit approval, `seedance-cli upload-image ./first.png --yes` obtains a fresh session cookie, requests a temporary token at POST /api/upload-token, then posts the raw image bytes to /api/upload. Successful and duplicate responses return data.url. No image-host-schema.json, manually configured token, or browser cookie is required. Session credentials are kept in memory and not printed or persisted.
 
-If the host confirms an unauthenticated multipart POST with a JSON URL response, configure image-host-schema.json in the doctor configuration directory using the verified upload_path, file_field and url_pointer. Only then use upload-image FILE --yes. No browser challenges, login cookies, redirects or other upload protocols are supported. Video submission requires separate approval.
+Live CLI uploads have not yet been verified. If the host refuses requests or requires a browser challenge, manually upload approved images at https://pic.sl.al/ and pass the direct URL to --first-frame or --last-frame. No bypass or automatic retry. The CLI never forwards ModelHub credentials to the image host. Video submission requires separate approval.
 
 ## Zed
 

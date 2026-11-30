@@ -285,7 +285,7 @@ async fn main() -> Result<()> {
         Command::Doctor => {
             println!("{}", json!({"base_url":BASE,"key_available":key().is_ok(),
                 "task_schema_configured":schema().is_ok(),"network_tested":false,
-                "image_host":image_host::BASE,"image_host_configured":image_host::configured(&root()?),
+                "image_host":image_host::BASE,"image_host_protocol":"session-token-raw", "image_host_network_tested":false,
                 "config_dir":root()?}));
         }
         Command::Models => {
@@ -357,7 +357,7 @@ async fn main() -> Result<()> {
                 tokio::time::sleep(Duration::from_secs(interval).min(remaining)).await;
             }
         }
-        Command::UploadImage { file, yes } => image_host::run(&root()?, &file, yes).await?,
+        Command::UploadImage { file, yes } => image_host::run(&file, yes).await?,
         Command::Download { url, output } => download(&url,&output).await?,
         Command::InstallSkill { force } => {
             let p = dirs::home_dir().context("No home directory")?

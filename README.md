@@ -146,9 +146,17 @@ seedance-cli upload-image ./first.png
 
 默认只检查文件及预览公开上传，不联网。支持 JPEG、PNG、WebP，单文件不超过 200 MB；格式仅做文件签名检查，并非完整图像解码。文件内容仅在显式 `--yes` 后才会发送，不携带 ModelHub 密钥。
 
-**当前限制：** pic.sl.al 未公开可核实的上传 API，网页前端的自动化检查收到 HTTP 403。因此 CLI 尚未内置上传协议，也未实测上传。若服务商确认支持无鉴权的 multipart POST 和 JSON 直链响应，可在 `doctor` 显示的配置目录添加 `image-host-schema.json`，填写真实的 `upload_path`（同源路径）、`file_field`（表单文件字段）、`url_pointer`（JSON Pointer）。仅在确认后执行 `seedance-cli upload-image ./first.png --yes`；不支持需要浏览器挑战、登录态、重定向或其他请求协议的接口。
+确认允许公开上传后：
 
-在此之前，请打开 [图床网页](https://pic.sl.al/)，手动上传授权公开的图片，复制 URL 并传入：
+```bash
+seedance-cli upload-image ./first.png --yes
+```
+
+CLI 自动请求首页获取会话 Cookie，调用 `POST /api/upload-token` 获取临时 Token，然后通过 `POST /api/upload` 发送原始图片二进制（不是 multipart）。成功或重复文件响应均从 `data.url` 提取公开直链。会话及 Token 仅在内存中使用，不保存或打印，不需要 `image-host-schema.json` 或手动配置图床密钥。
+
+**验证状态：** 请求和响应结构已由实际浏览器抓包确认；CLI 真实联网上传尚未验证。若网站拒绝请求、需要浏览器会话或挑战，不尝试绕过，改用网页上传。
+
+如自动上传失败，请打开 [图床网页](https://pic.sl.al/)，手动上传授权公开的图片，复制 URL 并传入：
 
 ```bash
 seedance-cli generate --model doubao-seedance-2.5 --prompt "缓慢推镜" --seconds 5 --first-frame "PUBLIC_IMAGE_URL"
@@ -167,7 +175,7 @@ seedance-cli generate --model doubao-seedance-2.5 --prompt "缓慢推镜" --seco
 | `job REQUEST_ID` | 查看本地任务记录 |
 | `status TASK_ID` | 查询远程任务（需要已验证的任务协议配置） |
 | `wait TASK_ID` | 轮询任务（同上） |
-| `upload-image FILE` | 本地图片预览及显式公开上传（需已验证的图床协议） |
+| `upload-image FILE` | 本地图片预览及显式公开上传（自动会话与 Token） |
 | `download URL --output FILE` | 下载已知 HTTPS 视频地址 |
 | `install-skill` | 安装全局 Zed Skill |
 

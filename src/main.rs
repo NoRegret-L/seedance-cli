@@ -1,4 +1,6 @@
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{ensure, Context, Result};
+#[cfg(not(unix))]
+use anyhow::bail;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use reqwest::{Client, Url};
 use serde::{Deserialize, Serialize};
@@ -214,7 +216,7 @@ fn schema() -> Result<TaskSchema> {
         .context("Task contract not configured. See README; do not guess provider endpoints.")?)?;
     ensure!(s.status_path.starts_with('/') && !s.status_path.starts_with("//")
         && s.status_path.matches("{id}").count() == 1 && !s.status_path.contains(".."),
-        "status_path must be relative to /v1 and contain exactly one {id}");
+        "status_path must be relative to /v1 and contain exactly one {{id}}");
     ensure!(!s.success_values.is_empty() && !s.failure_values.is_empty()
         && !s.pending_values.is_empty(), "Status sets cannot be empty");
     for x in &s.success_values {
